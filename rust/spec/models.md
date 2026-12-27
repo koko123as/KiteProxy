@@ -46,7 +46,7 @@ Home/
     telemetry/state.json             paths.go:132      telemetry (dropped)
   runtime/                           paths.go:123
     config.json                      paths.go:164-166  generated runtime config (core input)
-    last-stop                        cmd/netproxyd/upgrade.go:13`, `:17-23 (desktop only)
+    last-stop                        cmd/netproxyd/upgrade.go:13,17-23 (desktop only)
   logs/                              paths.go:126
     service.log (+ rotations)        paths.go:147, logfile/logfile.go:35-43
     sing-box.log                     host/logs.go:66
