@@ -89,3 +89,31 @@ Out of scope / dropped:
   used by netproxyd for live state (`src/netproxyd/internal/serviceapi/client.go:20-31`).
 * **Catalog** – persistent store of node groups / subscriptions under `data/catalog`.
 * **Envelope** – the `{schema, ok, code, message, data}` JSON result object.
+
+## Key open questions (cross-file index)
+
+Details and evidence are in each file's own **Open questions** section.
+
+| ID | Question | Where |
+|---|---|---|
+| Q-CC-1 | **Config model.** concord reads mihomo YAML; netproxyd and the *unchanged manager* read/write sing-box JSON through `/configs` (policy groups, rules with `clash_mode`, Tailscale endpoints, nodes). Translate sing-box JSON → mihomo inside `kited`, or change the user-facing format (requires manager changes)? Blocks most of config generation. | `core-coupling.md`, `manager-usage.md` §5 |
+| Q-CC-2 | Custom `clash_mode` names vs concord's fixed `rule/global/direct`. | `core-coupling.md` |
+| Q-CC-12 / Q-CC-13 | concord TUN ignores `*-uid-range` and `include-android-user`; no eBPF — replacement (UID expansion, TProxy) or drop. | `core-coupling.md` |
+| Q-CE-1 | Static `aarch64-unknown-linux-musl` build viability on Android (recommended target; core-owned TUN only exists on `linux_host`). | `concord-embed.md` |
+| Q-CE-3 | Tailscale (Go/cgo `tsnet`) on a static musl binary. | `concord-embed.md` |
+| Q-CE-4 | In-process engine vs `concord` child process over IPC (crash isolation / watchdog). | `concord-embed.md` |
+| Q-MU-2 | Hiding Tailscale / TUN entirely needs new capability flags in the manager. | `manager-usage.md` |
+| Q-TO-1 | Conformance harness: Rust tests vs. a language-neutral HTTP suite run against both hosts. | `test-oracle.md` |
+
+Resolved while writing phase 1:
+
+* **Connection ids** (part of Q-CC-3): the manager treats ids as opaque `String`
+  (`src/manager/shared/src/commonMain/kotlin/com/fanjv/netproxy/feature/activity/data/ActivityRepository.kt:16,97-100`),
+  so concord's `u64` ids work if serialised as JSON strings; no manager change needed.
+* **Core instance identity**: concord `EngineStatus` has no start time
+  (`concord:crates/proto/src/types/live.rs:364-372`); `kited` mints its own identity (`core-coupling.md` §1).
+* **Clash controller port**: concord has no default `external-controller` (empty,
+  `concord:crates/config/src/general.rs:141`); a conflict with `kited`'s 9090 arises only if the profile
+  sets it, so `kited` must strip/override that key (`core-coupling.md` §6).
+* **Unsupported routes**: the manager requires the `{schema:1,…}` envelope on every error
+  (`manager-usage.md` §3); `kited` must answer hidden features with an error envelope, never a bare 404/501.
